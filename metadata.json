@@ -1,0 +1,6 @@
+{
+  "name": "SVG to 3D Converter",
+  "description": "Convert SVG vector files into 3D models with interactive preview and export capabilities.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
