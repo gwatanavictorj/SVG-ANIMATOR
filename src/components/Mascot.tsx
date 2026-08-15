@@ -26,7 +26,7 @@ export const Mascot: React.FC<MascotProps> = ({ mainControls, wingControls, tail
   };
 
   const colors = getGlassColors();
-  const highlightColor = bodyColor === '#00A8FF' ? '#4FC3F7' : '#D7FFB7';
+  const highlightColor = (bodyColor === '#00A8FF' || bodyColor === '#3DD820') ? '#D7FFB7' : '#D7FFB7';
 
   return (
     <svg viewBox="0 -150 200 350" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
@@ -55,7 +55,8 @@ export const Mascot: React.FC<MascotProps> = ({ mainControls, wingControls, tail
           <circle cx="132" cy="85" r="8" fill="#FF8A80" opacity="0.6" />
           
           {/* Beak */}
-          <path d="M92 78 C96 72, 104 72, 108 78 C108 90, 104 98, 100 98 C96 98, 92 90, 92 78 Z" fill="#37474F" />
+          <path d="M90 78 C90 70, 110 70, 110 78 C110 98, 100 108, 100 108 C100 108, 90 98, 90 78 Z" fill="#FFD54F" />
+          <path d="M96 78 C96 72, 104 72, 104 78 C104 90, 100 98, 100 98 C100 98, 96 90, 96 78 Z" fill="#FBC02D" />
           <g id="eye-left">
              <circle cx="82" cy="65" r={mood === 'excited' ? 9 : 7} fill="white" />
              <circle cx="82" cy="65" r="4" fill="#000000" />

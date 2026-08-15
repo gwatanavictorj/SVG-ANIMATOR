@@ -4,17 +4,20 @@
  */
 
 import React, { useState, useRef } from 'react';
-import { motion, useAnimation } from 'motion/react';
+import { motion, useAnimation, useMotionValue } from 'motion/react';
 import { Mascot } from './components/Mascot';
 import { toPng, toSvg, toJpeg } from 'html-to-image';
-import { Undo2, Redo2, Zap, Sliders, Frame, Palette, Download, Plus, X } from 'lucide-react';
+import { Undo2, Redo2, Zap, Sliders, Frame, Palette, Download, Plus, X, Hand } from 'lucide-react';
 import { ProjectData } from './types';
 
 export default function App() {
+  const mascotGreen = '#3DD820';
+  const mascotWingGreen = '#2DA810';
+
   const createDefaultProject = (name: string = 'Untitled Project'): ProjectData => ({
     projectName: name,
-    bodyColor: '#58CC02',
-    wingColor: '#46A302',
+    bodyColor: mascotGreen,
+    wingColor: mascotWingGreen,
     canvasZoom: 1,
     canvasPan: { x: 0, y: 0 },
     mascotZoom: 1,
@@ -32,6 +35,8 @@ export default function App() {
 
   const [projects, setProjects] = useState<ProjectData[]>([createDefaultProject()]);
   const [activeProjectIndex, setActiveProjectIndex] = useState(0);
+  const [canvasPan, setCanvasPan] = useState({ x: 0, y: 0 });
+  const [isPanningEnabled, setIsPanningEnabled] = useState(false);
 
   const activeProject = projects[activeProjectIndex];
   
@@ -150,14 +155,14 @@ export default function App() {
   };
   
   const presets = [
-    { name: 'Original', glasses: true, headphones: true, style: 'techy' as const, body: '#58CC02', wing: '#46A302' },
-    { name: 'Casual', glasses: true, headphones: true, style: 'techy' as const, body: '#58CC02', wing: '#46A302' },
+    { name: 'Original', glasses: true, headphones: true, style: 'techy' as const, body: mascotGreen, wing: mascotWingGreen },
+    { name: 'Casual', glasses: true, headphones: true, style: 'techy' as const, body: mascotGreen, wing: mascotWingGreen },
     { name: 'Sporty', glasses: false, headphones: false, style: 'sporty' as const, body: '#00A8FF', wing: '#007BFF' },
-    { name: 'Party', glasses: true, headphones: false, style: 'influencing' as const, body: '#58CC02', wing: '#46A302' },
+    { name: 'Party', glasses: true, headphones: false, style: 'influencing' as const, body: mascotGreen, wing: mascotWingGreen },
   ];
 
   const palettes = [
-    { name: 'Original', body: '#58CC02', wing: '#46A302', frame: 'bg-neutral-100' },
+    { name: 'Original', body: mascotGreen, wing: mascotWingGreen, frame: 'bg-neutral-100' },
     { name: 'Ocean', body: '#00A8FF', wing: '#007BFF', frame: 'bg-blue-100' },
     { name: 'Sun', body: '#FFD54F', wing: '#FFB300', frame: 'bg-yellow-50' },
     { name: 'Berry', body: '#E91E63', wing: '#C2185B', frame: 'bg-pink-50' },
@@ -205,10 +210,29 @@ export default function App() {
     setIsFileMenuOpen(false);
   };
 
+  const isCanvasDragging = useRef(false);
+  const isMascotDragging = useRef(false);
+  const canvasX = useMotionValue(activeProject.canvasPan.x);
+  const canvasY = useMotionValue(activeProject.canvasPan.y);
+  const mascotX = useMotionValue(activeProject.mascotPan.x);
+  const mascotY = useMotionValue(activeProject.mascotPan.y);
+
   const mainControls = useAnimation();
   const wingControls = useAnimation();
   const tailControls = useAnimation();
   const feetControls = useAnimation();
+
+  React.useEffect(() => {
+    if (!isCanvasDragging.current) {
+        canvasX.set(activeProject.canvasPan.x);
+        canvasY.set(activeProject.canvasPan.y);
+    }
+    if (!isMascotDragging.current) {
+        console.log("Setting mascotX/Y from state:", activeProject.mascotPan.x, activeProject.mascotPan.y);
+        mascotX.set(activeProject.mascotPan.x);
+        mascotY.set(activeProject.mascotPan.y);
+    }
+  }, [activeProject.canvasPan.x, activeProject.canvasPan.y, activeProject.mascotPan.x, activeProject.mascotPan.y, canvasX, canvasY, mascotX, mascotY]);
 
   const playAnimation = async (type: string) => {
     switch (type) {
@@ -317,20 +341,21 @@ export default function App() {
           <div className="flex-1 overflow-auto">
                 <motion.div 
                 key={activeProjectIndex}
+                style={{ x: canvasX, y: canvasY }}
                 initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.3 }}
+                animate={{ opacity: 1, scale: activeProject.canvasZoom }}
+                transition={{ opacity: { duration: 0.3 }, scale: { duration: 0.3 } }}
                 ref={canvasRef}
                 onWheel={(e) => handleWheel(e, false)}
-                style={{ 
-                  transform: `scale(${activeProject.canvasZoom}) translate(${activeProject.canvasPan.x}px, ${activeProject.canvasPan.y}px)`,
-                  transformOrigin: 'center center',
-                  minHeight: '100%',
-                  minWidth: '100%'
+                drag={isPanningEnabled}
+                onDragStart={() => isCanvasDragging.current = true}
+                onDragEnd={(e, info) => {
+                    isCanvasDragging.current = false;
+                    updateActiveProject({ canvasPan: { x: canvasX.get(), y: canvasY.get() } });
                 }}
-                className="flex items-center justify-center p-8"
+                className={`flex items-center justify-center p-8 ${isPanningEnabled ? 'cursor-grab active:cursor-grabbing' : ''}`}
               >
-                <div className={`w-96 ${activeProject.isFrameVisible ? `${activeProject.aspectRatio} ${activeProject.backgroundColor} shadow-2xl rounded-sm overflow-hidden` : ''} flex items-center justify-center transition-all duration-300`}
+                <div className={`w-full max-w-sm ${activeProject.isFrameVisible ? `${activeProject.aspectRatio} ${activeProject.backgroundColor} shadow-2xl rounded-sm overflow-hidden` : ''} flex items-center justify-center transition-all duration-300 relative`}
                     onWheel={(e) => {
                       e.stopPropagation();
                       handleWheel(e, true);
@@ -338,11 +363,19 @@ export default function App() {
                     ref={frameRef}
                 >
                   <motion.div 
-                    drag
-                    dragConstraints={frameRef}
+                    drag={true}
+                    dragPropagation={false}
+                    dragMomentum={false}
                     dragElastic={0}
+                    onDragStart={() => isMascotDragging.current = true}
+                    style={{ x: mascotX, y: mascotY }}
                     animate={{ rotate: activeProject.rotation, scale: activeProject.mascotZoom }}
-                    className="w-[60%] h-[60%] flex items-center justify-center"
+                    transition={{ rotate: { duration: 0.3 }, scale: { duration: 0.3 } }}
+                    onDragEnd={(e, info) => {
+                        isMascotDragging.current = false;
+                        updateActiveProject({ mascotPan: { x: mascotX.get(), y: mascotY.get() } });
+                    }}
+                    className="flex items-center justify-center"
                   >
                     <motion.div
                       animate={{ scale: [1, 1.02, 1] }}
@@ -372,6 +405,8 @@ export default function App() {
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-[#2C2C2C] border border-[#3E3E3E] rounded-full p-1 shadow-lg z-50">
             <button className="p-2 text-neutral-400 hover:text-white"><Undo2 size={18} /></button>
             <button className="p-2 text-neutral-400 hover:text-white"><Redo2 size={18} /></button>
+            <div className="w-px h-6 bg-[#3E3E3E] mx-1" />
+            <button title="Pan" onClick={() => setIsPanningEnabled(!isPanningEnabled)} className={`p-2 rounded-full ${isPanningEnabled ? 'bg-[#3E3E3E] text-white' : 'text-neutral-400'} hover:text-white`}><Hand size={18} /></button>
             <div className="w-px h-6 bg-[#3E3E3E] mx-1" />
             <label className="flex items-center gap-1 px-2">
                 <span className="text-[10px] text-neutral-400">Zoom</span>
